@@ -1,0 +1,132 @@
+# httpoke
+
+> 零依赖的 HTTP 接口调试命令行工具:计时分解、响应头表格、重定向链。
+> `curl` 的中文答案——但用 Python 标准库实现,共 3 个文件。
+
+![Python](https://img.shields.io/badge/python-3.9%2B-blue)
+![License](https://img.shields.io/badge/license-MIT-green)
+![Dependencies](https://img.shields.io/badge/dependencies-cjktable%20%28self--built%29-blue)
+![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
+
+## ✨ 特性
+
+- ⏱ **计时三段分解**:建连(含 DNS/TLS)→ 首字节 → 总耗时,慢接口一眼定位慢在哪
+- 📋 **响应头表格**:基于 cjktable 的对齐表格,重复头(如 Set-Cookie)完整保留
+- 🔀 **重定向链**:默认不跟随(调试就该看见 301/302);`-L` 跟随并打印每一跳,
+  303 与 301/302 的写方法自动降级 GET,环路超限明确报错
+- 🈶 **编码处理**:响应体按 Content-Type 的 charset 解码,缺省回退 UTF-8
+- 📤 **管道友好**:`--body-only` 只输出响应体,`--json` 输出完整结构化结果
+- 🛡 **错误即结果**:连接拒绝、超时等网络错误封装进结果对象并写入 stderr,
+  退出码 1——方便脚本判断
+- 🧪 **真端到端测试**:23 个用例,测试用标准库 `http.server` 起真实本地服务,
+  全程不发外网请求
+
+## 📦 安装
+
+```bash
+git clone https://github.com/JAKE1266/httpoke.git
+cd httpoke
+python -m httpoke --help          # 克隆即用
+
+pip install .                     # 或安装为命令(获得 httpoke 命令)
+```
+
+## 🚀 快速上手
+
+```bash
+# GET 一个接口
+httpoke GET http://127.0.0.1:8000/api/items
+
+# POST JSON
+httpoke POST http://127.0.0.1:8000/echo -H "Content-Type: application/json" -d '{"name":"测试"}'
+
+# 跟随重定向并只看最终响应体
+httpoke GET https://example.com -L --body-only
+
+# JSON 输出给脚本用
+httpoke GET http://127.0.0.1:8000/api --json
+```
+
+### 效果预览
+
+```
+GET http://127.0.0.1:51510/redirect
+[跳转] HTTP 302 Found
+
+◆ 计时
+  建连 0.001 s | 首字节 0.006 s | 总耗时 0.023 s
+  ↳ GET 302 http://127.0.0.1:51510/redirect (0.006 s)
+
+◆ 响应头(4 个)
+响应头          值
+--------------  ---------------------------
+Server          BaseHTTP/0.6 Python/3.11.9
+Location        /target
+
+◆ 响应体(0 B)
+```
+
+## 🧰 参数一览
+
+```
+httpoke <方法> <URL> [选项]
+  -H "名称: 值"   附加请求头(可重复)
+  -d 数据         请求体(str 自动 UTF-8 编码)
+  -t 秒           超时(默认 10)
+  -L              跟随重定向
+  --body-only     只输出响应体
+  --body-max N    报告模式响应体预览预算(默认 800)
+  --json          JSON 输出(含计时与每一跳)
+```
+
+退出码:`0` 成功;`1` 网络失败(如连接拒绝、超时);`2` 用法错误。
+
+## ❓ 常见问题
+
+**Q: 为什么默认不跟随重定向?**
+调试工具的本职是让你看见服务器的真实行为。加 `-L` 才会跟随,
+且每一跳的方法、状态码、耗时都会打印。
+
+**Q: 计时准吗?**
+用 `time.perf_counter` 分段计量:显式 `connect()` 后开始发请求,
+首字节 = 收到响应头,总耗时 = 读完全部响应体。
+
+**Q: 会发外网请求吗?**
+只有你命令里明确指定的 URL。测试套件全部走 127.0.0.1 随机端口。
+
+**Q: 想发布到 PyPI?**
+`httpoke` 是占位名,发布前请在 `pyproject.toml` 换一个未被占用的名字。
+
+## 📁 项目结构
+
+```
+httpoke/
+├── .github/workflows/ci.yml   # CI:三系统 × Python 3.9-3.13
+├── src/httpoke/
+│   ├── core/
+│   │   ├── client.py          # 请求执行、计时、重定向、错误封装
+│   │   └── render.py          # 报告渲染(排版原语来自 cjktable)
+│   └── cli.py                 # 命令行入口
+├── tests/                     # 23 个端到端测试(本地真实 HTTP 服务)
+└── pyproject.toml
+```
+
+## 🧪 开发与测试
+
+```bash
+PYTHONPATH="src;../cjktable/src" python -m unittest discover -s tests -v
+```
+
+## 🗺 路线图
+
+- [ ] `--download 文件名` 响应体落盘
+- [ ] 请求重放与 `-r` 计时统计(N 次取中位数)
+- [ ] Cookie 会话保持
+
+## 📄 许可证
+
+[MIT](LICENSE) —— 可自由使用、修改与分发。
+
+---
+
+*同系列项目:[PyToolBox](https://github.com/JAKE1266/py-toolbox) · [CashBook](https://github.com/JAKE1266/cashbook) · [gitdash](https://github.com/JAKE1266/gitdash) · [DevBox](https://github.com/JAKE1266/devbox) · [csvq](https://github.com/JAKE1266/csvq) · [cjktable](https://github.com/JAKE1266/cjktable) · [duviz](https://github.com/JAKE1266/duviz)*
