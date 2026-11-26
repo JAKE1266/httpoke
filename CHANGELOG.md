@@ -3,6 +3,16 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 格式,
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.0.1] - 2026-11-26
+
+### 修复
+- 移除重复的 `cjktable` VCS 依赖,保留已内嵌实现,发布包零运行时依赖
+- CI 改为构建并离线安装真实 wheel,再运行测试与干净环境 CLI 冒烟
+- 修复 src 布局冒烟缺少导入路径、Windows 管道掩盖命令失败的问题
+- Ubuntu 固定为 24.04,确保 Python 3.9 在 CI 可用
+- Windows 旧代码页环境下强制 UTF-8 标准输出,避免中文报告崩溃
+- 修正 README 的安装命令、开发测试命令与测试数量
+
 ## [1.0.0] - 2026-11-21
 
 ### 新增

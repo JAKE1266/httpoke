@@ -6,6 +6,9 @@
 import contextlib
 import io
 import json
+import os
+import subprocess
+import sys
 import threading
 import time
 import unittest
@@ -228,6 +231,19 @@ class CliTest(ServerFixture):
         self.assertEqual(code, 0)
         self.assertIn("target reached", out)
         self.assertIn("↳", out)  # 重定向链展示
+
+    def test_utf8_output_under_legacy_windows_encoding(self):
+        env = os.environ.copy()
+        env["PYTHONIOENCODING"] = "cp1252"
+
+        result = subprocess.run(
+            [sys.executable, "-m", "httpoke", "GET", self.url("/nocharset")],
+            capture_output=True,
+            env=env,
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr.decode("utf-8", errors="replace"))
+        self.assertIn("中文内容", result.stdout.decode("utf-8"))
 
     def test_404_shows_warning_mark(self):
         code, out, _ = self.run_cli("GET", self.url("/ghost"))

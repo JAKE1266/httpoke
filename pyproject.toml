@@ -1,25 +1,22 @@
 [build-system]
-requires = ["setuptools>=61.0"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "httpoke"
-version = "1.0.0"
+version = "1.0.1"
 description = "httpoke —— 零依赖的 HTTP 接口调试命令行工具:计时分解 / 响应头表格 / 重定向链(标准库 http.client)"
 readme = "README.md"
 requires-python = ">=3.9"
-dependencies = [
-    # 自研终端排版微库(CJK 对齐),与项目集共同维护
-    "cjktable @ git+https://github.com/JAKE1266/cjktable.git",
-]
-license = { text = "MIT" }
+dependencies = []
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{ name = "JAKE1266" }]
 keywords = ["http", "client", "debug", "api", "cli", "curl"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
     "Natural Language :: Chinese (Simplified)",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",

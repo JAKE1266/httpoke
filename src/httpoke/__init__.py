@@ -11,7 +11,7 @@
 from httpoke.core.client import Timing, Response, decode_body, request
 from httpoke.core.render import render_response
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 
 __all__ = [
     "Response",

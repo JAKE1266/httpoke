@@ -1,11 +1,11 @@
 # httpoke
 
 > 零依赖的 HTTP 接口调试命令行工具:计时分解、响应头表格、重定向链。
-> `curl` 的中文答案——但用 Python 标准库实现,共 3 个文件。
+> `curl` 的中文答案——运行时仅用 Python 标准库,零第三方依赖。
 
 ![Python](https://img.shields.io/badge/python-3.9%2B-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
-![Dependencies](https://img.shields.io/badge/dependencies-cjktable%20%28self--built%29-blue)
+![Dependencies](https://img.shields.io/badge/dependencies-0-blue)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
 
 ## ✨ 特性
@@ -18,18 +18,19 @@
 - 📤 **管道友好**:`--body-only` 只输出响应体,`--json` 输出完整结构化结果
 - 🛡 **错误即结果**:连接拒绝、超时等网络错误封装进结果对象并写入 stderr,
   退出码 1——方便脚本判断
-- 🧪 **真端到端测试**:23 个用例,测试用标准库 `http.server` 起真实本地服务,
-  全程不发外网请求
+- 🧪 **真端到端测试**:24 个用例,测试用标准库 `http.server` 起真实本地服务,
+  全程不发外网请求;CI 会构建并离线安装 wheel,再验证已安装的 CLI
 
 ## 📦 安装
 
 ```bash
 git clone https://github.com/JAKE1266/httpoke.git
 cd httpoke
-python -m httpoke --help          # 克隆即用
-
-pip install .                     # 或安装为命令(获得 httpoke 命令)
+python -m pip install .
+httpoke --help
 ```
+
+`cjktable` 排版库已内嵌在 `src/cjktable/`,安装过程不会从 Git 仓库拉取依赖。
 
 ## 🚀 快速上手
 
@@ -107,14 +108,19 @@ httpoke/
 │   │   ├── client.py          # 请求执行、计时、重定向、错误封装
 │   │   └── render.py          # 报告渲染(排版原语来自 cjktable)
 │   └── cli.py                 # 命令行入口
-├── tests/                     # 23 个端到端测试(本地真实 HTTP 服务)
+├── src/cjktable/              # 已内嵌的 CJK 终端排版库
+├── tests/                     # 24 个端到端测试与 wheel 安装冒烟
 └── pyproject.toml
 ```
 
 ## 🧪 开发与测试
 
 ```bash
-PYTHONPATH="src;../cjktable/src" python -m unittest discover -s tests -v
+python -m pip install .
+python -m pip install build
+python -m unittest discover -s tests -v
+python -m build
+python tests/smoke_installed.py
 ```
 
 ## 🗺 路线图
