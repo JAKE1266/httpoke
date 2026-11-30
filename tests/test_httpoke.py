@@ -48,6 +48,13 @@ class Handler(BaseHTTPRequestHandler):
             }).encode(), "application/json")
         elif path == "/redirect":
             self._send(302, b"", extra=[("Location", "/target")])
+        elif path == "/redirect-headers":
+            self._send(302, b"", extra=[("Location", "/headers")])
+        elif path == "/redirect-other":
+            self._send(302, b"", extra=[("Location", self.server.redirect_target)])
+        elif path == "/headers":
+            body = json.dumps({name.lower(): value for name, value in self.headers.items()}).encode()
+            self._send(200, body, "application/json")
         elif path == "/target":
             self._send(200, b"target reached")
         elif path == "/seeother":
@@ -184,6 +191,66 @@ class ClientTest(ServerFixture):
             request("GET", "ftp://example.com/file")
         with self.assertRaises(ValueError):
             request("GET", "http://")
+
+
+class RedirectSecurityTest(ServerFixture):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.other_server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        cls.other_thread = threading.Thread(target=cls.other_server.serve_forever, daemon=True)
+        cls.other_thread.start()
+        cls.server.redirect_target = cls.other_url("/headers")
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.other_server.shutdown()
+        cls.other_server.server_close()
+        super().tearDownClass()
+
+    @classmethod
+    def other_url(cls, path: str) -> str:
+        return f"http://127.0.0.1:{cls.other_server.server_address[1]}{path}"
+
+    def sensitive_headers(self):
+        return [
+            ("aUtHoRiZaTiOn", "Bearer synthetic-secret"),
+            ("cOoKiE", "session=synthetic-cookie"),
+            ("pRoXy-AuThOrIzAtIoN", "Basic synthetic-proxy"),
+            ("hOsT", "original.invalid"),
+            ("X-Keep", "visible"),
+        ]
+
+    def test_origin_uses_effective_port_and_scheme(self):
+        from httpoke.core.client import _origin
+
+        self.assertEqual(_origin("http://example.test/one"),
+                         _origin("http://example.test:80/two"))
+        self.assertNotEqual(_origin("http://example.test/"),
+                            _origin("https://example.test/"))
+        self.assertNotEqual(_origin("http://example.test/"),
+                            _origin("http://example.test:8080/"))
+
+    def test_same_origin_redirect_keeps_headers(self):
+        resp = request("GET", self.url("/redirect-headers"), follow=True,
+                       headers=self.sensitive_headers())
+        received = json.loads(decode_body(resp))
+        self.assertEqual(received["authorization"], "Bearer synthetic-secret")
+        self.assertEqual(received["cookie"], "session=synthetic-cookie")
+        self.assertEqual(received["proxy-authorization"], "Basic synthetic-proxy")
+        self.assertEqual(received["host"], "original.invalid")
+
+    def test_cross_origin_redirect_strips_sensitive_headers(self):
+        resp = request("GET", self.url("/redirect-other"), follow=True,
+                       headers=self.sensitive_headers())
+        received = json.loads(decode_body(resp))
+        self.assertEqual(resp.status, 200)
+        self.assertNotIn("authorization", received)
+        self.assertNotIn("cookie", received)
+        self.assertNotIn("proxy-authorization", received)
+        self.assertEqual(received["host"],
+                         f"127.0.0.1:{self.other_server.server_address[1]}")
+        self.assertEqual(received["x-keep"], "visible")
 
 
 class CliTest(ServerFixture):

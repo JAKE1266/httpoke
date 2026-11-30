@@ -16,7 +16,21 @@ from http.client import HTTPConnection, HTTPSConnection, HTTPException
 from urllib.parse import urljoin, urlsplit
 
 _REDIRECT_STATUSES = (301, 302, 303, 307, 308)
+_SENSITIVE_REDIRECT_HEADERS = {"authorization", "cookie", "proxy-authorization", "host"}
 _CHARSET_RE = re.compile(r"charset=([\w\-]+)", re.IGNORECASE)
+
+
+def _origin(url: str) -> tuple[str, str, int]:
+    parts = urlsplit(url)
+    scheme = parts.scheme.lower()
+    if scheme not in ("http", "https"):
+        raise ValueError(f"仅支持 http/https URL:{url}")
+    if not parts.hostname:
+        raise ValueError(f"URL 缺少主机名:{url}")
+    port = parts.port
+    if port is None:
+        port = 443 if scheme == "https" else 80
+    return scheme, parts.hostname.lower(), port
 
 
 @dataclass
@@ -84,7 +98,9 @@ def _single_request(method: str, url: str, headers: list,
         raise ValueError(f"URL 缺少主机名:{url}")
 
     https = parts.scheme == "https"
-    port = parts.port or (443 if https else 80)
+    port = parts.port
+    if port is None:
+        port = 443 if https else 80
     target = (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
 
     start = time.perf_counter()
@@ -133,12 +149,13 @@ def request(method: str, url: str, *, headers=None, body=None,
         header_list.append(("User-Agent", f"httpoke/{__version__}"))
 
     current_url = url
+    current_origin = _origin(url)
     current_method = method
     current_body = encoded_body
     hops: list = []
     resp: Response | None = None
 
-    for _ in range(max_hops + 1):
+    for hop_index in range(max_hops + 1):
         resp = _single_request(current_method, current_url, header_list,
                                current_body, timeout)
         hops.append(Hop(url=current_url, status=resp.status,
@@ -152,9 +169,15 @@ def request(method: str, url: str, *, headers=None, body=None,
         if resp.status == 303 or (resp.status in (301, 302)
                                   and current_method not in ("GET", "HEAD")):
             current_method, current_body = "GET", None
-        current_url = urljoin(current_url, location)
-    else:
-        resp.error = f"重定向超过 {max_hops} 跳仍未获得最终响应"
+        next_url = urljoin(current_url, location)
+        if hop_index == max_hops:
+            resp.error = f"重定向超过 {max_hops} 跳仍未获得最终响应"
+            break
+        next_origin = _origin(next_url)
+        if next_origin != current_origin:
+            header_list = [(name, value) for name, value in header_list
+                           if name.lower() not in _SENSITIVE_REDIRECT_HEADERS]
+        current_url, current_origin = next_url, next_origin
 
     if resp.timing is not None and len(hops) > 1:
         resp.timing = Timing(connect=0.0,

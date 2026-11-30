@@ -3,6 +3,17 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 格式,
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.0.2] - 2026-11-30
+
+### 修复
+- 跟随重定向时,跨源(协议、主机或有效端口变化)移除 `Authorization`、
+  `Cookie`、`Proxy-Authorization` 与显式 `Host`,避免凭据泄露和错误路由
+- 同源重定向继续保留自定义请求头;跨源后由 `http.client` 按目标重建 `Host`
+- CI 使用当前 Actions 运行时,并增加版本标签触发与真实 wheel 安装验证
+
+### 测试
+- 新增同源保留、跨源剥离、Host 重建及有效端口/协议判定回归测试
+
 ## [1.0.1] - 2026-11-26
 
 ### 修复
