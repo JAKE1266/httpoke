@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from cjktable import table as cjk_table
-from cjktable import truncate
+from httpoke._vendor.cjktable import table as cjk_table
+from httpoke._vendor.cjktable import truncate
 
 from httpoke.core.client import Response, decode_body
 

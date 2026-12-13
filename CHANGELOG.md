@@ -2,6 +2,19 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 格式,
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
+## [1.0.3] - 2026-12-13
+
+### 修复
+- 内嵌的 cjktable 移入 `httpoke._vendor`,安装时不再往环境里装顶层 `cjktable` 包。
+  此前与真正的 cjktable(0.2.0)或其他同样内嵌它的系列工具一起安装时会互相覆盖:
+  cjktable 被静默降级为 0.1.0、`wrap` 不可用
+- 内嵌的 cjktable 副本随包附带 MIT 许可证
+- 测试用的本地服务器在应答前读完请求体,消除 Windows 上偶发的
+  ConnectionAbortedError(此前约 6% 的请求会随机失败;只影响测试稳定性)
+
+### 变更
+- 新增源码布局回归测试,共 28 个用例
+- sdist 包含更新日志与全部测试文件
 
 ## [1.0.2] - 2026-11-30
 

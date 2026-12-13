@@ -66,8 +66,10 @@ def main() -> int:
 
     with zipfile.ZipFile(wheel) as archive:
         names = set(archive.namelist())
-        if not {"httpoke/cli.py", "httpoke/core/client.py", "cjktable/core.py"}.issubset(names):
-            raise RuntimeError("Wheel is missing httpoke or vendored cjktable")
+        if not {"httpoke/cli.py", "httpoke/core/client.py", "httpoke/_vendor/cjktable/core.py"}.issubset(names):
+            raise RuntimeError("Wheel is missing httpoke or its vendored cjktable")
+        if any(name.startswith("cjktable/") for name in names):
+            raise RuntimeError("Wheel must not ship a top-level cjktable package")
         metadata_name = next(name for name in names if name.endswith(".dist-info/METADATA"))
         metadata = archive.read(metadata_name).decode("utf-8")
         requirements = [line for line in metadata.splitlines() if line.startswith("Requires-Dist:")]
@@ -93,7 +95,7 @@ def main() -> int:
             run([python, "-m", "pip", "install", "--no-index", "--no-deps", wheel], cwd=work)
 
             module_info = run(
-                [python, "-c", "import httpoke, cjktable; print(httpoke.__file__); print(cjktable.__file__); print(httpoke.__version__)"],
+                [python, "-c", "import httpoke; from httpoke._vendor import cjktable; print(httpoke.__file__); print(cjktable.__file__); print(httpoke.__version__)"],
                 cwd=work,
             ).splitlines()
             if len(module_info) != 3 or any("site-packages" not in line for line in module_info[:2]):

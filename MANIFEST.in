@@ -1,1 +1,2 @@
-include tests/smoke_installed.py
+include CHANGELOG.md
+recursive-include tests *.py

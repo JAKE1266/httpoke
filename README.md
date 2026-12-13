@@ -19,7 +19,7 @@
 - 📤 **管道友好**:`--body-only` 只输出响应体,`--json` 输出完整结构化结果
 - 🛡 **错误即结果**:连接拒绝、超时等网络错误封装进结果对象并写入 stderr,
   退出码 1——方便脚本判断
-- 🧪 **真端到端测试**:27 个用例,测试用标准库 `http.server` 起真实本地服务,
+- 🧪 **真端到端测试**:28 个用例,测试用标准库 `http.server` 起真实本地服务,
   全程不发外网请求;CI 会构建并离线安装 wheel,再验证已安装的 CLI
 
 ## 📦 安装
@@ -31,7 +31,8 @@ python -m pip install .
 httpoke --help
 ```
 
-`cjktable` 排版库已内嵌在 `src/cjktable/`,安装过程不会从 Git 仓库拉取依赖。
+`cjktable` 排版库以私有副本内嵌在 `src/httpoke/_vendor/`,不安装为顶层包
+(可与真正的 [cjktable](https://github.com/JAKE1266/cjktable) 库共存),安装过程不会从 Git 仓库拉取依赖。
 
 ## 🚀 快速上手
 
@@ -112,10 +113,10 @@ httpoke/
 ├── src/httpoke/
 │   ├── core/
 │   │   ├── client.py          # 请求执行、计时、重定向、错误封装
-│   │   └── render.py          # 报告渲染(排版原语来自 cjktable)
+│   │   └── render.py          # 报告渲染(排版来自私有内嵌的 cjktable)
+│   ├── _vendor/cjktable/      # 私有内嵌的 CJK 终端排版库(不安装为顶层包)
 │   └── cli.py                 # 命令行入口
-├── src/cjktable/              # 已内嵌的 CJK 终端排版库
-├── tests/                     # 27 个端到端测试与 wheel 安装冒烟
+├── tests/                     # 28 个端到端测试与 wheel 安装冒烟
 └── pyproject.toml
 ```
 

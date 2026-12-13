@@ -14,6 +14,8 @@ import time
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from pathlib import Path
+
 from httpoke.cli import main
 from httpoke.core.client import decode_body, request
 
@@ -35,13 +37,16 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
 
     def _route(self):
+        # 先读完请求体再应答:带着未读数据关闭连接,Windows 会以 RST 断开,
+        # 客户端偶发 ConnectionAbortedError(POST /seeother 这类不读请求体的路径最明显)
+        length = int(self.headers.get("Content-Length") or 0)
+        self.body = self.rfile.read(length) if length else b""
         path = self.path.split("?")[0]
         if path == "/get":
             body = json.dumps({"path": path, "ua": self.headers.get("User-Agent", "")}).encode()
             self._send(200, body, "application/json")
         elif path == "/echo":
-            length = int(self.headers.get("Content-Length") or 0)
-            payload = self.rfile.read(length)
+            payload = self.body
             self._send(200, json.dumps({
                 "echo": payload.decode("utf-8"),
                 "ctype": self.headers.get("Content-Type", ""),
@@ -324,6 +329,17 @@ def _header_value(headers, name):
         if key.lower() == name.lower():
             return value
     return None
+
+
+class VendoredLayoutTest(unittest.TestCase):
+    def test_cjktable_lives_inside_the_package(self):
+        """cjktable 只以私有副本内嵌在包内,不再以顶层包名随 wheel 安装(修复与 cjktable 库互相覆盖)。"""
+        src = Path(__file__).resolve().parents[1] / "src"
+        self.assertFalse((src / "cjktable").exists(), "cjktable 不应再占用顶层包名")
+        self.assertTrue(
+            (src / "httpoke" / "_vendor" / "cjktable" / "core.py").is_file(),
+            "cjktable 应内嵌在 httpoke/_vendor 下",
+        )
 
 
 if __name__ == "__main__":

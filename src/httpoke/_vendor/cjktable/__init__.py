@@ -2,7 +2,7 @@
 
 让含中文/日文/韩文与 emoji 的文本在等宽终端里真正对齐::
 
-    from cjktable import table, bars, width, pad, truncate
+    from httpoke._vendor.cjktable import table, bars, width, pad, truncate
 
     print(table(
         ["商品", "数量", "单价"],
@@ -10,8 +10,9 @@
     ))
 """
 
-from cjktable.core import char_width, pad, truncate, width
-from cjktable.render import bars, table
+# 内嵌自 https://github.com/JAKE1266/cjktable v0.1.0;改用相对导入,不占用顶层包名。
+from .core import char_width, pad, truncate, width
+from .render import bars, table
 
 __version__ = "0.1.0"
 
